@@ -193,6 +193,14 @@ case "$RTSP_BIND" in
         ;;
 esac
 
+# Adaptive video quality: hd (the default), sd, or auto to step down to SD
+# while the camera's Wi-Fi loses video packets. No card defines the option
+# yet; VIDEO_QUALITY sets it for a plain Docker container.
+VIDEO_QUALITY=${VIDEO_QUALITY:-$(addon_option video_quality)}
+if [ -n "$VIDEO_QUALITY" ]; then
+    BRIDGE_ARGS+=(--video-quality "$VIDEO_QUALITY")
+fi
+
 # Supervise the bridge here rather than exiting the container when the config
 # changes or the bridge dies. The old version killed this script and relied on
 # the supervisor to bring the add-on back; after two Home Assistant restarts in
