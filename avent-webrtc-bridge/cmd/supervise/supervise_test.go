@@ -845,6 +845,7 @@ func TestBridgeArgs(t *testing.T) {
 		{"a false still passes", `{"speaker_off": false}`, append(slices.Clone(base), "--speaker-off=false")},
 		{"null and empty are left out", `{"speaker_off": null, "webrtc_audio": ""}`, base},
 		{"broken options", `{"speaker_off": tru`, base},
+		{"video quality option", `{"video_quality": "auto"}`, append(slices.Clone(base), "--video-quality", "auto")},
 	} {
 		root := t.TempDir()
 		s := fastSupervisor(root, io.Discard)
@@ -856,6 +857,19 @@ func TestBridgeArgs(t *testing.T) {
 		if got := s.bridgeArgs("/config/c.json", "localhost"); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestBridgeArgsVideoQualityEnvironment(t *testing.T) {
+	t.Parallel()
+	s := fastSupervisor(t.TempDir(), io.Discard)
+	s.VideoQuality = "sd"
+	if err := os.WriteFile(s.AddonConfig, []byte(`{"video_quality": "auto"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"addon", "--config", "/config/c.json", "--bind", "localhost", "--video-quality", "sd"}
+	if got := s.bridgeArgs("/config/c.json", "localhost"); !slices.Equal(got, want) {
+		t.Errorf("got %q, want the environment value over the add-on option: %q", got, want)
 	}
 }
 

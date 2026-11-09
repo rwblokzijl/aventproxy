@@ -41,6 +41,7 @@ type Supervisor struct {
 	AddonConfig   string   // the add-on options, /data/options.json under Supervisor
 	WaitForConfig bool     // at the first start, wait for a config instead of failing
 	Bind          string   // RTSP bind address; when set it wins over the add-on option
+	VideoQuality  string   // hd, sd or auto; when set it wins over the add-on option
 	Bridge        []string // runs the bridge; the addon arguments are appended
 
 	PollInterval    time.Duration // between config checks while the bridge runs
@@ -94,6 +95,9 @@ while it keeps failing) or its config changes, and stops it on SIGTERM.`,
 		"Wait for a config at the first start instead of failing (env WAIT_FOR_CONFIG=true)")
 	f.StringVar(&s.Bind, "bind", os.Getenv("RTSP_BIND_ADDRESS"),
 		"RTSP bind address, over the add-on option rtsp_bind_address; localhost when neither is set (env RTSP_BIND_ADDRESS)")
+	f.StringVar(&s.VideoQuality, "video-quality", os.Getenv("VIDEO_QUALITY"),
+		"Stream for paths without /hd or /sd (hd, sd or auto), over the add-on option video_quality; "+
+			"the bridge's default when neither is set (env VIDEO_QUALITY)")
 	return cmd
 }
 
@@ -388,6 +392,15 @@ func (s *Supervisor) bridgeArgs(path, bind string) []string {
 		if v := option(opts, o.key); v != "" {
 			args = append(args, o.flag, v)
 		}
+	}
+	// No card defines video_quality yet; VIDEO_QUALITY sets it for a plain
+	// container and wins over the option, as RTSP_BIND_ADDRESS does.
+	quality := s.VideoQuality
+	if quality == "" {
+		quality = option(opts, "video_quality")
+	}
+	if quality != "" {
+		args = append(args, "--video-quality", quality)
 	}
 	return args
 }
